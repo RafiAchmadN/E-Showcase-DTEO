@@ -1,0 +1,61 @@
+databases:
+  - name: simponi-db
+    plan: free
+    databaseName: simponi_dteo
+    user: simponi
+
+services:
+  - type: web
+    name: simponi-backend
+    env: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm run start:prod
+    healthCheckPath: /api/docs
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_HOST
+        fromDatabase:
+          name: simponi-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: simponi-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: simponi-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: simponi-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: simponi-db
+          property: password
+      - key: DB_SSL
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRATION
+        value: 7d
+      # Set this to the frontend's Render URL after the frontend service
+      # is created (Render dashboard -> simponi-backend -> Environment).
+      - key: CORS_ORIGIN
+        sync: false
+
+  - type: web
+    name: simponi-frontend
+    env: node
+    plan: free
+    rootDir: frontend
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm run start
+    envVars:
+      # Set this to the backend's Render URL + /api after the backend
+      # service is created (Render dashboard -> simponi-frontend -> Environment).
+      - key: NEXT_PUBLIC_API_URL
+        sync: false

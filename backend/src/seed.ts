@@ -16,11 +16,12 @@ import { Assessment } from './assessments/assessment.entity';
 
 const AppDataSource = new DataSource({
   type: 'postgres',
-  host: 'localhost',
-  port: 5432,
-  username: 'simponi',
-  password: 'simponi_secret_2026',
-  database: 'simponi_dteo',
+  host: process.env.DB_HOST || 'localhost',
+  port: parseInt(process.env.DB_PORT || '5432', 10),
+  username: process.env.DB_USER || 'simponi',
+  password: process.env.DB_PASSWORD || 'simponi_secret_2026',
+  database: process.env.DB_NAME || 'simponi_dteo',
+  ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
   entities: [
     User,
     Project,

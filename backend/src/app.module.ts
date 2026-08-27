@@ -19,7 +19,10 @@ import { AssessmentsModule } from './assessments/assessments.module';
       password: process.env.DB_PASSWORD || 'simponi_secret_2026',
       database: process.env.DB_NAME || 'simponi_dteo',
       autoLoadEntities: true,
-      synchronize: process.env.NODE_ENV !== 'production',
+      // Default to true so tables are created automatically on first deploy.
+      // Set DB_SYNCHRONIZE=false once the schema is stable to avoid accidental data loss.
+      synchronize: process.env.DB_SYNCHRONIZE !== 'false',
+      ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
     }),
     AuthModule,
     UsersModule,
