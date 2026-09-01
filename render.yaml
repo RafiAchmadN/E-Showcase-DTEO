@@ -16,6 +16,8 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: DB_TYPE
+        value: postgres
       - key: DB_HOST
         fromDatabase:
           name: simponi-db

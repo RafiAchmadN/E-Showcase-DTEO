@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { DataSource } from 'typeorm';
-import * as bcrypt from 'bcrypt';
+import * as bcrypt from 'bcryptjs';
 
 import { User } from './users/user.entity';
 import { Role } from './common/decorators/roles.decorator';
@@ -14,14 +14,16 @@ import { LogbookEntry, LogbookCategory } from './logbook/logbook-entry.entity';
 import { Announcement, AnnouncementType } from './announcements/announcement.entity';
 import { Assessment } from './assessments/assessment.entity';
 
+const dbType = (process.env.DB_TYPE || 'postgres') as 'postgres' | 'mysql';
+
 const AppDataSource = new DataSource({
-  type: 'postgres',
+  type: dbType,
   host: process.env.DB_HOST || 'localhost',
-  port: parseInt(process.env.DB_PORT || '5432', 10),
+  port: parseInt(process.env.DB_PORT || (dbType === 'mysql' ? '3306' : '5432'), 10),
   username: process.env.DB_USER || 'simponi',
   password: process.env.DB_PASSWORD || 'simponi_secret_2026',
   database: process.env.DB_NAME || 'simponi_dteo',
-  ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
+  ssl: dbType === 'postgres' && process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
   entities: [
     User,
     Project,
@@ -48,18 +50,27 @@ async function seed() {
   // Clear existing data in dependency order
   // -------------------------------------------------------------------
   console.log('Clearing existing data...');
-  await queryRunner.query('DELETE FROM "assessments"');
-  await queryRunner.query('DELETE FROM "announcements"');
-  await queryRunner.query('DELETE FROM "logbook_entries"');
-  await queryRunner.query('DELETE FROM "documents"');
-  await queryRunner.query('DELETE FROM "project_images"');
-  await queryRunner.query('DELETE FROM "project_features"');
-  await queryRunner.query('DELETE FROM "project_tools"');
-  await queryRunner.query('DELETE FROM "project_members"');
-  await queryRunner.query('DELETE FROM "projects"');
-  await queryRunner.query('DELETE FROM "group_members"');
-  await queryRunner.query('DELETE FROM "groups"');
-  await queryRunner.query('DELETE FROM "users"');
+  // Quote identifiers per-dialect: MySQL 8+ reserves `groups` (window frame
+  // syntax) so it must be back-ticked there, while PostgreSQL is happy with
+  // it bare (double quotes work too, but plain works everywhere else).
+  const q = (table: string) => (dbType === 'mysql' ? `\`${table}\`` : `"${table}"`);
+  const tablesInDependencyOrder = [
+    'assessments',
+    'announcements',
+    'logbook_entries',
+    'documents',
+    'project_images',
+    'project_features',
+    'project_tools',
+    'project_members',
+    'projects',
+    'group_members',
+    'groups',
+    'users',
+  ];
+  for (const table of tablesInDependencyOrder) {
+    await queryRunner.query(`DELETE FROM ${q(table)}`);
+  }
   console.log('Existing data cleared.');
 
   const userRepo = AppDataSource.getRepository(User);

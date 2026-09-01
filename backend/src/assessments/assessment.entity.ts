@@ -20,7 +20,8 @@ export class Assessment {
   @Column({ type: 'text', nullable: true })
   feedback: string;
 
-  @Column({ type: 'jsonb', nullable: true })
+  // simple-json works across both PostgreSQL and MySQL (stored as text, serialized by TypeORM)
+  @Column({ type: 'simple-json', nullable: true })
   criteria: Record<string, any>;
 
   @ManyToOne(() => Project, { onDelete: 'CASCADE' })

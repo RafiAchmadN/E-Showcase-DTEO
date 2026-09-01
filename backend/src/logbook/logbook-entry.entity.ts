@@ -35,7 +35,8 @@ export class LogbookEntry {
   @Column()
   week: number;
 
-  @Column({ type: 'jsonb', nullable: true, default: [] })
+  // simple-json works across both PostgreSQL and MySQL (stored as text, serialized by TypeORM)
+  @Column({ type: 'simple-json', nullable: true })
   attachments: string[];
 
   @ManyToOne(() => Group, (group) => group.logbookEntries, {
